@@ -11,11 +11,13 @@ button.quiet{opacity:0}button:hover,button:focus-visible{opacity:1}
 </style>
 <canvas aria-label="Lời chúc năm mới 2027"></canvas>
 
-<button id="jump">Album ♡</button>
+<button id="openGift" aria-label="Chạm để mở món quà"></button>
+<button id="jump" hidden>Album ♡</button>
 <nav hidden><button id="replay">↻ Xem lại</button><button id="choose">＋ Thêm ảnh</button><button id="save" hidden>Lưu HTML</button></nav>
 <input type="file" multiple accept="image/*" hidden id="files">
 <style>
 button{color:#fff0f7;border-radius:30px;background:#250e20b0;padding:9px 13px}
+#openGift{inset:0;width:100%;height:100%;border-radius:0;z-index:10;touch-action:manipulation;background:transparent;-webkit-tap-highlight-color:transparent}
 #jump{left:10px;right:auto}
 nav,footer{position:fixed;bottom:max(7px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
 nav button,footer button{position:static;border:1px solid #ffbede50;margin:0 2px}
@@ -268,17 +270,63 @@ const el=id=>document.getElementById(id),panel=document.querySelector('nav');
 function fromURL(src){const img=new Image();img.src=src;return img}
 const saved=JSON.parse(el('photos').textContent);
 album=saved.length?saved.map(fromURL):Array(8).fill(sunset);
-music.autoplay=true;
-music.preload='auto';
+const gate=el('openGift');
+let playing=false,starting=false,retry=false;
+music.autoplay=false;music.preload='auto';
 music.onended=()=>{music.currentTime=57.34;music.play().catch(()=>{})};
-function startMusic(){
- if(music.paused&&!music.ended&&!music.error){
- if(clock>0.1&&music.currentTime<.05&&clock<finaleAt)music.currentTime=clock;
- music.play().catch(()=>{});
+async function beginGift(){
+ if(starting)return;
+ starting=true;
+ try{
+  music.currentTime=0;
+  await music.play();
+  clock=0;last=performance.now();playing=true;gate.hidden=true;retry=false
+ }catch(e){retry=true;playing=false;gate.hidden=false;panel.hidden=true;el('jump').hidden=true}
+ finally{starting=false}
 }
+gate.onclick=beginGift;
+function invitation(t){
+ const c=ctx,u=Math.min(W,H),m=Math.min(W/390,H/460),x=W/2,y=H/2-38*m;
+ c.save();c.fillStyle='#030105';c.fillRect(0,0,W,H);
+ const g=c.createRadialGradient(x,y,0,x,y,u*.72);
+ g.addColorStop(0,'#641036');g.addColorStop(.47,'#230619');g.addColorStop(1,'#030105');
+ c.fillStyle=g;c.fillRect(0,0,W,H);
+ for(const [a,b,p,r] of stars){
+  c.globalAlpha=.4+.36*Math.sin(t*1.6+p);c.fillStyle=p<3?'#ff94c2':'#ffe2ed';
+  c.fillRect(a,(b+H-((t*5*r)%H))%H,r,r)
+ }
+ c.globalAlpha=1;c.translate(x,y);c.scale(m,m);
+ const pulse=t%2,beat=1+.073*Math.exp(-Math.pow((pulse-.52)*9,2))+.034*Math.exp(-Math.pow((pulse-.87)*11,2));
+ for(let i=0;i<2;i++){
+  const f=((pulse+1.5-i*.24)%2)/2;
+  c.strokeStyle='rgba(255,146,193,'+.52*(1-f)**2+')';c.lineWidth=1.2;
+  c.beginPath();c.arc(0,0,82+61*f,0,Math.PI*2);c.stroke()
+ }
+ c.save();c.scale(.146*beat,.146*beat);
+ const shape=new Path2D();
+ for(let i=0;i<=200;i++)shape.lineTo(...heartPoint(i*Math.PI/100));
+ shape.closePath();
+ const ruby=c.createLinearGradient(-170,-420,170,450);
+ ruby.addColorStop(0,'#ffb0d0');ruby.addColorStop(.34,'#ff5897');ruby.addColorStop(1,'#b90856');
+ c.shadowColor='#ff257f';c.shadowBlur=18*m;c.fillStyle=ruby;c.fill(shape);
+ c.shadowBlur=0;c.strokeStyle='#ffcfe4';c.lineWidth=6;c.stroke(shape);
+ c.fillStyle='#ffffff99';c.fill(new Path2D('M-394 -134 Q-337 -383 -132 -322 Q-308 -332 -394 -134'));
+ c.restore();
+ for(let i=0;i<68;i++){
+  const a=i*2.4+t*.14,b=85+noise(i+35)*57,r=.4+1.3*noise(i+19);
+  c.globalAlpha=.46+.42*Math.cos(t*2+i);c.fillStyle='#ffbede';c.beginPath();c.arc(b*Math.cos(a),b*Math.sin(a),r,0,7);c.fill()
+ }
+ c.globalAlpha=1;
+ c.save();const push=Math.exp(-((pulse-.48)**2)*28);
+ c.translate(24+11*(1-push),15+14*(1-push));c.rotate(-.37);c.scale(1-.13*push,1-.13*push);
+ c.fillStyle='#fffbfe';c.strokeStyle='#891440';c.lineWidth=1.5;c.shadowBlur=7*m;c.shadowColor='#720323';
+ const hand=new Path2D('M-5 23 L-5 1 C-5 -6 4 -6 4 1 L4 13 Q9 9 12 15 Q18 12 21 18 Q28 16 28 25 L27 37 Q26 46 20 50 L3 50 Q-4 47 -9 38 L-17 27 C-21 20 -14 17 -10 21 L-5 26 Z');
+ c.fill(hand);c.stroke(hand);c.restore();
+ c.textAlign='center';c.fillStyle='#fff0f6';c.font='bold 23px Arial, sans-serif';
+ c.fillText(starting?'Đang mở món quà…':retry?'Chạm để thử lại':'Chạm để mở món quà',0,161);
+ c.font='14px Arial, sans-serif';c.fillStyle='#f4aacb';c.fillText('Gửi em  ♡  2027',0,191);
+ c.restore()
 }
-startMusic();
-for(const event of ['pointerdown','touchend','click','keydown','pageshow'])addEventListener(event,startMusic,{capture:true,passive:true});
 let last=performance.now(),selected=null,progress=0,direction=0;
 const mix=(a,b,k)=>a+(b-a)*k;
 function enlarged(){
@@ -309,11 +357,12 @@ function enlarged(){
 }
 function frame(now){
  const delta=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
+ if(!playing){invitation(now/1000);requestAnimationFrame(frame);return}
  if(!document.hidden){
   if(selected){
    progress=clamp(progress+direction*delta/(direction>0?.56:.43));
    if(!progress&&direction<0){selected=null;direction=0}
-  }else if(clock<finaleAt&&!music.error&&!music.ended&&!music.paused&&music.currentTime>0){
+  }else if(clock<finaleAt&&!music.error&&!music.ended&&!music.paused){
     clock=music.currentTime;
   }else clock+=delta;
   draw(clock);if(selected)enlarged();
@@ -323,7 +372,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 el('jump').onclick=()=>{clock=finaleAt+3.4;if(music.currentTime<finaleAt)music.currentTime=finaleAt};
-el('replay').onclick=()=>{clock=0;music.currentTime=0;startMusic()};
+el('replay').onclick=beginGift;
 canvas.onclick=e=>{
  if(selected){direction=-1;return}
  if(clock<finaleAt)return;
@@ -353,7 +402,7 @@ el('save').onclick=()=>{
  const root=document.documentElement.cloneNode(true);
  root.querySelector('#photos').textContent=JSON.stringify(album.map(im=>im.src));
  root.querySelector('nav').hidden=true;
- root.querySelector('#jump').hidden=false;
+ root.querySelector('#jump').hidden=true;root.querySelector('#openGift').hidden=false;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>',root.outerHTML],{type:'text/html'}));
  a.download='index.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 };
